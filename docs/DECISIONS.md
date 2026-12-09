@@ -12,6 +12,6 @@ Use a subprocess session for stdio and stateless JSON responses for local Stream
 
 Use SQLite and reproducible local fixtures for independent evaluation. Future optional Nova adapters will map external schemas to the same response models and record upstream revision, fixture hash, schema version, and license. Use stable IDs so evaluation cases can join equipment types, plant-specific machine instances, observations, and document artifact versions. [DocIntel data guide](https://github.com/shirkedeepashree9-jpg/document-intelligence-rag/tree/main/data), [AgentOps data dictionary](https://github.com/shirkedeepashree9-jpg/Snap-agentops/blob/main/docs/DATA_DICTIONARY.md)
 
-## ADR 004 · Locked local builds and MIT project license
+## ADR 004 · Locked local builds and upstream notices
 
-Lock runtime and development Python dependencies with uv and specify the build backend version in `pyproject.toml`. Use the same lock in local development, CI, and Docker. License original project code and documentation under MIT. Track dependency terms and retain upstream notices for any future imported fixtures.
+Lock runtime and development Python dependencies with uv and specify the build backend version in `pyproject.toml`. Use the same lock in local development, CI, and Docker. Track dependency terms and retain upstream notices for imported fixtures.

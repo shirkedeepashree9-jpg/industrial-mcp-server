@@ -1,6 +1,6 @@
 # Third-party notices
 
-Nova DataBridge's original source is covered by its [MIT license](LICENSE). The following direct tools and dependencies retain their upstream terms. Python package versions and transitive artifacts are recorded in [uv.lock](uv.lock), and their license files are distributed with their respective packages.
+The following direct tools and dependencies retain their upstream terms. Python package versions and transitive artifacts are recorded in [uv.lock](uv.lock), and their license files are distributed with their respective packages.
 
 | Component | Use | License and source |
 | --- | --- | --- |

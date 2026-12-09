@@ -165,4 +165,4 @@ GitHub Actions runs formatting, linting, tests, labeled evaluation, deterministi
 
 ## License and acknowledgments
 
-[MIT](LICENSE). Standalone equipment IDs and names are attributed to the Nova DocIntel contributors. See the [third-party notices](THIRD_PARTY_NOTICES.md) and [data dictionary](docs/DATA_DICTIONARY.md) for licenses and synthetic data provenance.
+This revision grants no project-wide open-source license. Earlier releases distributed under MIT retain their license. Standalone equipment IDs and names are attributed to the Nova DocIntel contributors. [Third-party notices](THIRD_PARTY_NOTICES.md) · [Synthetic data provenance](docs/DATA_DICTIONARY.md)
