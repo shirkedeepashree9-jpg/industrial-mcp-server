@@ -1,0 +1,40 @@
+[build-system]
+requires = ["uv_build==0.13.13"]
+build-backend = "uv_build"
+
+[project]
+name = "industrial-mcp-server"
+version = "0.9.0"
+description = "Nova DataBridge MCP server for fictional Nova Manufacturing"
+readme = "README.md"
+requires-python = ">=3.11,<3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "anyio==4.16.0",
+    "httpx==0.29.0",
+    "mcp==1.30.0",
+    "pydantic==2.14.4",
+    "starlette==1.10.0",
+    "uvicorn==0.56.0",
+]
+
+[project.scripts]
+nova-databridge = "nova_databridge.server:main"
+nova-databridge-client = "nova_databridge.client:main"
+nova-databridge-dashboard = "nova_databridge.dashboard:main"
+
+[project.optional-dependencies]
+dashboard = ["fastapi==0.166.0"]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+ci = ["pip-audit==2.10.0", "ruff==0.14.14"]
+
+[tool.uv.build-backend]
+module-name = "nova_databridge"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-config --strict-markers"

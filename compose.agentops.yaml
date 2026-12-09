@@ -1,0 +1,11 @@
+services:
+  databridge:
+    environment:
+      NOVA_DATABASE_PATH: /opt/nova/import/industrial.sqlite3
+    volumes:
+      - type: bind
+        source: "${NOVA_AGENTOPS_DB:?Set NOVA_AGENTOPS_DB to the absolute path of a synthetic SQLite snapshot}"
+        target: /opt/nova/import/industrial.sqlite3
+        read_only: true
+        bind:
+          create_host_path: false

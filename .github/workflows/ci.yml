@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      build_frontend:
+        description: Run the optional dashboard frontend checks
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.13.13"
+  PYTHON_VERSION: "3.11.18"
+  NODE_VERSION: "24.22.1"
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install locked core, dashboard, and CI tools
+        run: |
+          python -m pip install "uv==$UV_VERSION"
+          uv sync --locked --extra dashboard --group ci
+      - name: Python formatting and linting
+        run: |
+          uv run --locked --group ci ruff format --check src tests benchmarks
+          uv run --locked --group ci ruff check src tests benchmarks
+      - name: Unit, protocol, database, authorization, security, and audit tests
+        run: uv run --locked --extra dashboard pytest -q
+      - name: Run labeled scenarios using standalone synthetic fixtures
+        run: uv run --locked python -m benchmarks.evaluate --output "$RUNNER_TEMP/nova-evaluation"
+      - name: Verify deterministic benchmark smoke results
+        run: |
+          uv run --locked python -m benchmarks.performance --per-level 12 --output "$RUNNER_TEMP/nova-performance"
+          uv run --locked python -m benchmarks.check_smoke "$RUNNER_TEMP/nova-performance"
+
+  dependency-and-secret-scans:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Audit locked Python dependencies
+        run: |
+          python -m pip install "uv==$UV_VERSION"
+          uv export --locked --extra dashboard --group dev --no-emit-project --format requirements-txt --output-file "$RUNNER_TEMP/nova-requirements.txt"
+          uv run --locked --group ci pip-audit --strict --disable-pip --require-hashes -r "$RUNNER_TEMP/nova-requirements.txt"
+      - name: Audit locked frontend dependencies
+        run: npm --prefix frontend audit --audit-level=low
+      - name: Scan Git history and the publication candidate for credentials
+        env:
+          GITLEAKS_BIN: ${{ runner.temp }}/gitleaks
+        run: |
+          archive="$RUNNER_TEMP/gitleaks.tar.gz"
+          curl -fsSL --retry 3 'https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz' -o "$archive"
+          printf '%s  %s\n' '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb' "$archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
+          bash scripts/scan_secrets.sh
+
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Verify the image and the isolated Compose stack
+        run: |
+          python -m pip install "uv==$UV_VERSION"
+          uv sync --locked --no-dev
+          bash scripts/container_smoke.sh
+
+  frontend:
+    if: github.event_name != 'workflow_dispatch' || inputs.build_frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+      - name: Install, test, and build the optional frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm test
+          npm run build

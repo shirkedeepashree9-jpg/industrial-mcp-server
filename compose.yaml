@@ -1,0 +1,50 @@
+services:
+  databridge:
+    build: .
+    image: nova-databridge:local
+    command:
+      - --transport
+      - streamable-http
+      - --bind-host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --published-port
+      - "${NOVA_HOST_PORT:-8000}"
+    environment:
+      - NOVA_MCP_ACCESS_TOKEN
+      - NOVA_MCP_DOCUMENT_TOKEN
+      - NOVA_SECURITY_CONFIG
+      - NOVA_ALLOWED_PLANTS
+      - NOVA_DOCINTEL_URL
+      - NOVA_DOCINTEL_BEARER_TOKEN
+      - NOVA_DOCINTEL_ALLOWED_ORIGINS
+      - NOVA_AUDIT_RETENTION_DAYS
+    ports:
+      - "127.0.0.1:${NOVA_HOST_PORT:-8000}:8000"
+    volumes:
+      - audit:/var/lib/nova/audit
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=16m
+    user: "10001:10001"
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_signal: SIGTERM
+    stop_grace_period: 35s
+    healthcheck:
+      test:
+        - CMD
+        - /opt/venv/bin/python
+        - -c
+        - >-
+          import httpx;
+          httpx.get("http://127.0.0.1:8000/healthz", timeout=3, trust_env=False).raise_for_status()
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 5s
+
+volumes:
+  audit:
